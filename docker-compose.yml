@@ -1,0 +1,102 @@
+version: '3.8'
+services:
+  namenode:
+    build: ./namenode
+    container_name: namenode
+    hostname: namenode
+    ports:
+      - "9870:9870"
+      - "9000:9000"
+    environment:
+      - CLUSTER_NAME=test-cluster
+    volumes:
+      - ./Data:/data
+      - namenode_data:/hadoop/dfs/name
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+
+  datanode1:
+    build: ./datanode
+    container_name: datanode1
+    hostname: datanode1
+    depends_on:
+      - namenode
+    volumes:
+      - datanode1_data:/hadoop/dfs/data
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+
+  datanode2:
+    build: ./datanode
+    container_name: datanode2
+    hostname: datanode2
+    depends_on:
+      - namenode
+    volumes:
+      - datanode2_data:/hadoop/dfs/data
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+
+  resourcemanager:
+    build: ./resourcemanager
+    container_name: resourcemanager
+    hostname: resourcemanager
+    ports:
+      - "8088:8088"
+    depends_on:
+      - namenode
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+
+  nodemanager1:
+    build: ./nodemanager
+    container_name: nodemanager1
+    hostname: nodemanager1
+    depends_on:
+      - resourcemanager
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+
+  nodemanager2:
+    build: ./nodemanager
+    container_name: nodemanager2
+    hostname: nodemanager2
+    depends_on:
+      - resourcemanager
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+
+  historyserver:
+    build: ./base
+    container_name: historyserver
+    hostname: historyserver
+    ports:
+      - "19888:19888"
+    depends_on:
+      - resourcemanager
+    env_file:
+      - ./hadoop.env
+    networks:
+      - hadoop
+    command: ["/opt/hadoop-3.3.6/bin/mapred", "--daemon", "start", "historyserver"]
+
+volumes:
+  namenode_data:
+  datanode1_data:
+  datanode2_data:
+
+networks:
+  hadoop:
+    driver: bridge
